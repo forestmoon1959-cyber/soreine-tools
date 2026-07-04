@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ポンプ軸動力・モーター選定</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #1d232b;
+      --muted: #667085;
+      --line: #d8dde5;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --warn: #a15c07;
+      --soft: #e8f3f1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 48px;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 36px);
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 12px 28px rgba(22, 34, 51, 0.06);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .input-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      padding: 12px 12px;
+      font-size: 17px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+
+    select {
+      width: auto;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    input:focus,
+    select:focus {
+      background: #fbfffe;
+    }
+
+    .unit {
+      padding: 0 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    .fixed {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 14px;
+      border-radius: 6px;
+      background: var(--soft);
+      color: #123d39;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 6px;
+      margin-top: 4px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 104px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: clamp(24px, 5vw, 38px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .formula {
+      margin: 0 0 14px;
+      padding: 13px 14px;
+      border-left: 4px solid var(--accent);
+      background: #f2faf8;
+      line-height: 1.7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: 700;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100% - 24px, 980px);
+        padding-top: 22px;
+      }
+
+      .layout,
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>ポンプ軸動力・モーター選定</h1>
+      <p class="lead">渦巻きポンプ用。流量と圧損から、効率0.7固定で軸動力を計算し、余裕率を見込んだ標準モーター容量を表示します。</p>
+    </header>
+
+    <div class="layout">
+      <section aria-labelledby="input-title">
+        <h2 id="input-title">入力</h2>
+
+        <div class="field">
+          <label for="flow">流量</label>
+          <div class="input-wrap">
+            <input id="flow" type="number" inputmode="decimal" min="0" step="0.01" value="100">
+            <select id="flowUnit" aria-label="流量単位">
+              <option value="lmin" selected>L/min</option>
+              <option value="hour">m3/h</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pressure">圧損</label>
+          <div class="input-wrap">
+            <input id="pressure" type="number" inputmode="decimal" min="0" step="0.1" value="800">
+            <span class="unit">kPa</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="margin">モーター余裕率</label>
+          <div class="input-wrap">
+            <input id="margin" type="number" inputmode="decimal" min="1" step="0.01" value="1.15">
+            <span class="unit">倍</span>
+          </div>
+        </div>
+
+        <button id="calculate" type="button">計算</button>
+
+        <div class="fixed">
+          <div>ポンプ効率: <strong>0.70 固定</strong></div>
+          <div>液体: 水、比重 <strong>1.00</strong></div>
+          <div>式: <strong>P = Q(m3/s) × 圧損(kPa) / 0.70</strong></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="result-title">
+        <h2 id="result-title">計算結果</h2>
+
+        <div class="result-grid">
+          <div class="metric">
+            <span>軸動力</span>
+            <strong id="shaftPower">-</strong>
+            <span>kW</span>
+          </div>
+          <div class="metric">
+            <span>採用モーター</span>
+            <strong id="motorSize">-</strong>
+            <span>kW</span>
+          </div>
+        </div>
+
+        <p class="formula" id="formula">入力後、計算ボタンを押すと結果を表示します。</p>
+        <p class="note" id="note">標準モーター容量から、必要動力以上の最小容量を選定します。</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const motorStandards = [
+      0.75, 1.5, 2.2, 3.7, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45,
+      55, 75, 90, 110, 132, 160, 200
+    ];
+
+    const flow = document.getElementById("flow");
+    const flowUnit = document.getElementById("flowUnit");
+    const pressure = document.getElementById("pressure");
+    const margin = document.getElementById("margin");
+    const shaftPower = document.getElementById("shaftPower");
+    const motorSize = document.getElementById("motorSize");
+    const formula = document.getElementById("formula");
+    const note = document.getElementById("note");
+    const calculate = document.getElementById("calculate");
+
+    function formatNumber(value, digits = 2) {
+      return value.toLocaleString("ja-JP", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function pickMotor(requiredPower) {
+      return motorStandards.find((size) => size >= requiredPower);
+    }
+
+    function updateResult() {
+      const q = Number(flow.value);
+      const pressureLossKpa = Number(pressure.value);
+      const reserve = Number(margin.value);
+
+      if (!(q > 0) || !(pressureLossKpa > 0) || !(reserve >= 1)) {
+        shaftPower.textContent = "-";
+        motorSize.textContent = "-";
+        formula.textContent = "流量、圧損、余裕率に正の数値を入力してください。";
+        note.textContent = "未入力または0以下の値があるため計算できません。";
+        note.className = "note warn";
+        return;
+      }
+
+      const pumpEfficiency = 0.70;
+      const qSec = flowUnit.value === "hour" ? q / 3600 : q / 1000 / 60;
+      const unitText = flowUnit.value === "hour" ? "m3/h" : "L/min";
+      const shaft = qSec * pressureLossKpa / pumpEfficiency;
+      const requiredMotor = shaft * reserve;
+      const selectedMotor = pickMotor(requiredMotor);
+
+      shaftPower.textContent = formatNumber(shaft);
+      formula.textContent = `入力流量 ${formatNumber(q)} ${unitText}、計算流量 ${formatNumber(qSec, 4)} m3/s。P = ${formatNumber(qSec, 4)} × ${formatNumber(pressureLossKpa)} kPa / 0.70 = ${formatNumber(shaft)} kW`;
+
+      if (selectedMotor) {
+        motorSize.textContent = String(selectedMotor);
+        note.textContent = `必要モーター容量 = ${formatNumber(shaft)} × ${formatNumber(reserve)} = ${formatNumber(requiredMotor)} kW。標準容量より ${selectedMotor} kW を採用候補とします。`;
+        note.className = "note";
+      } else {
+        motorSize.textContent = "200超";
+        note.textContent = `必要モーター容量 = ${formatNumber(requiredMotor)} kW。標準リストの最大200 kWを超えています。メーカー選定を確認してください。`;
+        note.className = "note warn";
+      }
+    }
+
+    calculate.addEventListener("click", updateResult);
+    updateResult();
+  </script>
+</body>
+</html>
